@@ -1,0 +1,1052 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLATANITOS - Sistema de Gestión</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f4f6;
+    color: #222;
+}
+
+header {
+    background: #222;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: #333;
+    padding: 15px;
+}
+
+nav button {
+    border: 0;
+    padding: 12px 22px;
+    color: white;
+    background: #555;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+nav button.active,
+nav button:hover {
+    background: #e67e22;
+}
+
+main {
+    max-width: 1250px;
+    margin: 25px auto;
+    padding: 0 15px;
+}
+
+.modulo {
+    display: none;
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+}
+
+.modulo.activo { display: block; }
+
+.container {
+    display: grid;
+    grid-template-columns: minmax(250px, 350px) 1fr;
+    gap: 25px;
+}
+
+.form-section, .table-section { min-width: 0; }
+
+input, select, textarea {
+    width: 100%;
+    padding: 11px;
+    margin: 7px 0 13px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+input[type="checkbox"] {
+    width: auto;
+}
+
+.btn {
+    padding: 9px 13px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 3px;
+}
+
+.btn-primary { background: #007bff; color: white; }
+.btn-cancel { background: #777; color: white; }
+.btn-edit { background: #ffc107; }
+.btn-delete { background: #dc3545; color: white; }
+
+.table-scroll { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+th, td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+    white-space: nowrap;
+}
+
+th { background: #eee; }
+
+.status {
+    margin: 12px 0;
+    font-weight: bold;
+}
+
+.success { color: green; }
+.error { color: red; }
+
+.module-count {
+    color: #666;
+    font-size: 13px;
+}
+
+.consulta-dni {
+    background: #f5f5f5;
+    padding: 20px;
+    margin: 20px 0;
+    border-radius: 8px;
+    border-left: 5px solid #e67e22;
+}
+
+.consulta-dni h3 {
+    margin-top: 0;
+}
+
+#resultado-consulta {
+    margin-top: 15px;
+    padding: 10px;
+    background: white;
+    border-radius: 5px;
+}
+
+.dato-empleado {
+    padding: 7px;
+    border-bottom: 1px solid #eee;
+}
+
+@media(max-width: 800px) {
+    .container { grid-template-columns: 1fr; }
+    .modulo { padding: 15px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>PLATANITOS</h1>
+    <p>Sistema de Gestión Empresarial</p>
+</header>
+
+<nav>
+    <button class="active" onclick="cambiarModulo('empleados', this)">Empleados</button>
+    <button onclick="cambiarModulo('clientes', this)">Clientes</button>
+    <button onclick="cambiarModulo('proveedores', this)">Proveedores</button>
+    <button onclick="cambiarModulo('productos', this)">Productos</button>
+</nav>
+
+<main>
+
+<!-- ================= EMPLEADOS ================= -->
+
+<section id="empleados" class="modulo activo">
+
+    <h2>Gestión de Empleados</h2>
+
+    <div id="count-empleados" class="module-count"></div>
+    <div id="status-empleados" class="status"></div>
+
+    <!-- CONSULTA POR DNI -->
+    <div class="consulta-dni">
+
+        <h3>Consultar empleado por DNI</h3>
+
+        <form id="form-consulta-dni">
+
+            <label for="dni-consulta">Ingrese el DNI:</label>
+
+            <input
+                type="text"
+                id="dni-consulta"
+                maxlength="8"
+                minlength="8"
+                pattern="[0-9]{8}"
+                placeholder="Ejemplo: 12345678"
+                required
+            >
+
+            <button type="submit" class="btn btn-primary">
+                Buscar empleado
+            </button>
+
+            <button type="reset" class="btn btn-cancel">
+                Limpiar
+            </button>
+
+        </form>
+
+        <div id="resultado-consulta"></div>
+
+    </div>
+
+    <!-- REGISTRO Y LISTADO -->
+
+    <div class="container">
+
+        <div class="form-section">
+            <h3 id="title-empleados">Nuevo Empleado</h3>
+            <form id="form-empleados"></form>
+        </div>
+
+        <div class="table-section">
+            <h3>Lista de Empleados</h3>
+
+            <div class="table-scroll">
+                <table>
+                    <thead id="head-empleados"></thead>
+                    <tbody id="body-empleados"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- ================= CLIENTES ================= -->
+
+<section id="clientes" class="modulo">
+
+    <h2>Gestión de Clientes</h2>
+
+    <div id="count-clientes" class="module-count"></div>
+    <div id="status-clientes" class="status"></div>
+
+    <div class="container">
+
+        <div class="form-section">
+            <h3 id="title-clientes">Nuevo Cliente</h3>
+            <form id="form-clientes"></form>
+        </div>
+
+        <div class="table-section">
+            <h3>Lista de Clientes</h3>
+
+            <div class="table-scroll">
+                <table>
+                    <thead id="head-clientes"></thead>
+                    <tbody id="body-clientes"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- ================= PROVEEDORES ================= -->
+
+<section id="proveedores" class="modulo">
+
+    <h2>Gestión de Proveedores</h2>
+
+    <div id="count-proveedores" class="module-count"></div>
+    <div id="status-proveedores" class="status"></div>
+
+    <div class="container">
+
+        <div class="form-section">
+            <h3 id="title-proveedores">Nuevo Proveedor</h3>
+            <form id="form-proveedores"></form>
+        </div>
+
+        <div class="table-section">
+            <h3>Lista de Proveedores</h3>
+
+            <div class="table-scroll">
+                <table>
+                    <thead id="head-proveedores"></thead>
+                    <tbody id="body-proveedores"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- ================= PRODUCTOS ================= -->
+
+<section id="productos" class="modulo">
+
+    <h2>Gestión de Productos</h2>
+
+    <div id="count-productos" class="module-count"></div>
+    <div id="status-productos" class="status"></div>
+
+    <div class="container">
+
+        <div class="form-section">
+            <h3 id="title-productos">Nuevo Producto</h3>
+            <form id="form-productos"></form>
+        </div>
+
+        <div class="table-section">
+            <h3>Lista de Productos</h3>
+
+            <div class="table-scroll">
+                <table>
+                    <thead id="head-productos"></thead>
+                    <tbody id="body-productos"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+</main>
+
+<script>
+
+// ==========================================
+// CONFIGURACIÓN
+// ==========================================
+
+const datos = {
+    empleados: [],
+    clientes: [],
+    proveedores: [],
+    productos: []
+};
+
+const columnas = {
+    empleados: [],
+    clientes: [],
+    proveedores: [],
+    productos: []
+};
+
+const editando = {
+    empleados: null,
+    clientes: null,
+    proveedores: null,
+    productos: null
+};
+
+// ==========================================
+// CAMBIAR DE MÓDULO
+// ==========================================
+
+function cambiarModulo(nombre, boton) {
+
+    document.querySelectorAll('.modulo').forEach(seccion => {
+        seccion.classList.remove('activo');
+    });
+
+    document.getElementById(nombre).classList.add('activo');
+
+    document.querySelectorAll('nav button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    boton.classList.add('active');
+
+    cargarModulo(nombre);
+}
+
+// ==========================================
+// MENSAJES
+// ==========================================
+
+function mensaje(modulo, texto, exito = true) {
+
+    const elemento = document.getElementById('status-' + modulo);
+
+    elemento.textContent = texto;
+    elemento.className = exito ? 'status success' : 'status error';
+}
+
+// ==========================================
+// ID VISUAL
+// ==========================================
+
+function mostrarID(posicion) {
+    return String(posicion + 1).padStart(3, '0');
+}
+
+// ==========================================
+// CARGAR REGISTROS
+// ==========================================
+
+async function cargarModulo(modulo) {
+
+    try {
+
+        const respuesta = await fetch('/api/' + modulo);
+
+        const registros = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(registros.error || 'Error al consultar ' + modulo);
+        }
+
+        if (!Array.isArray(registros)) {
+            throw new Error('La respuesta no es una lista');
+        }
+
+        datos[modulo] = registros;
+
+        const conjunto = new Set();
+
+        registros.forEach(registro => {
+            Object.keys(registro).forEach(campo => conjunto.add(campo));
+        });
+
+        if (conjunto.size > 0) {
+            columnas[modulo] = Array.from(conjunto);
+        }
+
+        construirFormulario(modulo);
+        construirTabla(modulo);
+
+        document.getElementById('count-' + modulo).textContent =
+            registros.length + ' registros encontrados';
+
+    } catch (error) {
+
+        mensaje(modulo, error.message, false);
+        console.error(error);
+
+    }
+}
+
+// ==========================================
+// OBTENER VALOR DE EJEMPLO
+// ==========================================
+
+function obtenerEjemplo(modulo, campo) {
+
+    const registro = datos[modulo].find(item =>
+        item[campo] !== null && item[campo] !== undefined
+    );
+
+    return registro ? registro[campo] : null;
+}
+
+// ==========================================
+// DETECTAR TIPO
+// ==========================================
+
+function detectarTipo(campo, valor) {
+
+    const nombre = campo.toLowerCase();
+
+    if (typeof valor === 'boolean') return 'checkbox';
+    if (typeof valor === 'number') return 'number';
+
+    if (nombre.includes('email') || nombre.includes('correo')) {
+        return 'email';
+    }
+
+    if (nombre.includes('fecha') || nombre.endsWith('_at')) {
+        return 'date';
+    }
+
+    if (
+        nombre.includes('telefono') ||
+        nombre.includes('celular') ||
+        nombre.includes('dni') ||
+        nombre.includes('documento') ||
+        nombre.includes('ruc')
+    ) {
+        return 'text';
+    }
+
+    if (valor && typeof valor === 'object') return 'textarea';
+
+    if (
+        typeof valor === 'string' &&
+        /^\d{4}-\d{2}-\d{2}/.test(valor)
+    ) {
+        return 'date';
+    }
+
+    if (typeof valor === 'string' && valor.length > 80) {
+        return 'textarea';
+    }
+
+    return 'text';
+}
+
+// ==========================================
+// CREAR CAMPO
+// ==========================================
+
+function crearCampo(modulo, campo) {
+
+    const valorEjemplo = obtenerEjemplo(modulo, campo);
+    const nombre = campo.toLowerCase();
+
+    const label = document.createElement('label');
+
+    label.textContent = campo.replaceAll('_', ' ').toUpperCase();
+
+    let control;
+
+    const esRelacionProveedor =
+        modulo === 'productos' &&
+        /proveedor.*id|id.*proveedor/i.test(nombre);
+
+    if (esRelacionProveedor && datos.proveedores.length > 0) {
+
+        control = document.createElement('select');
+
+        const vacio = document.createElement('option');
+        vacio.value = '';
+        vacio.textContent = 'Seleccionar proveedor';
+
+        control.appendChild(vacio);
+
+        datos.proveedores.forEach(proveedor => {
+
+            const opcion = document.createElement('option');
+
+            opcion.value = proveedor.id;
+
+            opcion.textContent =
+                proveedor.nombre ||
+                proveedor.razon_social ||
+                proveedor.empresa ||
+                ('Proveedor ' + proveedor.id);
+
+            control.appendChild(opcion);
+
+        });
+
+    } else {
+
+        const tipo = detectarTipo(campo, valorEjemplo);
+
+        if (tipo === 'textarea') {
+
+            control = document.createElement('textarea');
+            control.rows = 3;
+
+        } else if (tipo === 'checkbox') {
+
+            control = document.createElement('input');
+            control.type = 'checkbox';
+
+        } else {
+
+            control = document.createElement('input');
+            control.type = tipo;
+
+            if (tipo === 'number') {
+                control.step = 'any';
+            }
+        }
+    }
+
+    control.name = campo;
+    control.id = modulo + '-' + campo;
+
+    return { label, control };
+}
+
+// ==========================================
+// CONSTRUIR FORMULARIO
+// ==========================================
+
+function construirFormulario(modulo) {
+
+    const formulario = document.getElementById('form-' + modulo);
+
+    formulario.innerHTML = '';
+
+    const campos = columnas[modulo].filter(campo => {
+
+        const nombre = campo.toLowerCase();
+
+        return nombre !== 'id' &&
+            nombre !== 'created_at' &&
+            nombre !== 'updated_at';
+
+    });
+
+    if (campos.length === 0) {
+
+        formulario.textContent =
+            'No se encontraron columnas para mostrar.';
+
+        return;
+    }
+
+    campos.forEach(campo => {
+
+        const { label, control } = crearCampo(modulo, campo);
+
+        formulario.appendChild(label);
+        formulario.appendChild(control);
+
+    });
+
+    const guardar = document.createElement('button');
+
+    guardar.type = 'submit';
+    guardar.className = 'btn btn-primary';
+    guardar.textContent = editando[modulo] !== null
+        ? 'Actualizar'
+        : 'Guardar';
+
+    const cancelar = document.createElement('button');
+
+    cancelar.type = 'button';
+    cancelar.className = 'btn btn-cancel';
+    cancelar.textContent = 'Cancelar';
+
+    cancelar.onclick = () => limpiarFormulario(modulo);
+
+    formulario.appendChild(guardar);
+    formulario.appendChild(cancelar);
+
+    formulario.onsubmit = event => guardarRegistro(event, modulo);
+}
+
+// ==========================================
+// CONSTRUIR TABLA
+// ==========================================
+
+function construirTabla(modulo) {
+
+    const encabezado = document.getElementById('head-' + modulo);
+    const cuerpo = document.getElementById('body-' + modulo);
+
+    encabezado.innerHTML = '';
+    cuerpo.innerHTML = '';
+
+    const visibles = columnas[modulo].filter(campo => {
+
+        const nombre = campo.toLowerCase();
+
+        return nombre !== 'created_at' &&
+            nombre !== 'updated_at';
+
+    });
+
+    const filaTitulo = document.createElement('tr');
+
+    visibles.forEach(campo => {
+
+        const th = document.createElement('th');
+
+        th.textContent = campo === 'id'
+            ? 'CÓDIGO'
+            : campo.replaceAll('_', ' ').toUpperCase();
+
+        filaTitulo.appendChild(th);
+
+    });
+
+    const thAcciones = document.createElement('th');
+
+    thAcciones.textContent = 'ACCIONES';
+
+    filaTitulo.appendChild(thAcciones);
+    encabezado.appendChild(filaTitulo);
+
+    datos[modulo].forEach((registro, indice) => {
+
+        const fila = document.createElement('tr');
+
+        visibles.forEach(campo => {
+
+            const celda = document.createElement('td');
+
+            if (campo === 'id') {
+
+                celda.textContent = mostrarID(indice);
+
+            } else {
+
+                const valor = registro[campo];
+
+                celda.textContent =
+                    valor === null || valor === undefined
+                        ? ''
+                        : typeof valor === 'object'
+                            ? JSON.stringify(valor)
+                            : String(valor);
+            }
+
+            fila.appendChild(celda);
+
+        });
+
+        const acciones = document.createElement('td');
+
+        const editar = document.createElement('button');
+
+        editar.className = 'btn btn-edit';
+        editar.textContent = 'Editar';
+        editar.onclick = () => editarRegistro(modulo, registro.id);
+
+        const eliminar = document.createElement('button');
+
+        eliminar.className = 'btn btn-delete';
+        eliminar.textContent = 'Eliminar';
+        eliminar.onclick = () => eliminarRegistro(modulo, registro.id);
+
+        acciones.appendChild(editar);
+        acciones.appendChild(eliminar);
+
+        fila.appendChild(acciones);
+        cuerpo.appendChild(fila);
+
+    });
+}
+
+// ==========================================
+// OBTENER DATOS DEL FORMULARIO
+// ==========================================
+
+function obtenerDatosFormulario(formulario) {
+
+    const registro = {};
+
+    formulario.querySelectorAll('[name]').forEach(control => {
+
+        let valor;
+
+        if (control.type === 'checkbox') {
+
+            valor = control.checked;
+
+        } else if (control.value === '') {
+
+            valor = null;
+
+        } else if (control.type === 'number') {
+
+            valor = Number(control.value);
+
+        } else {
+
+            valor = control.value;
+        }
+
+        registro[control.name] = valor;
+
+    });
+
+    delete registro.id;
+
+    return registro;
+}
+
+// ==========================================
+// GUARDAR Y ACTUALIZAR
+// ==========================================
+
+async function guardarRegistro(event, modulo) {
+
+    event.preventDefault();
+
+    const formulario = document.getElementById('form-' + modulo);
+
+    const registro = obtenerDatosFormulario(formulario);
+
+    const id = editando[modulo];
+
+    const url = id !== null
+        ? '/api/' + modulo + '/' + encodeURIComponent(id)
+        : '/api/' + modulo;
+
+    try {
+
+        const respuesta = await fetch(url, {
+
+            method: id !== null ? 'PUT' : 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify(registro)
+
+        });
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(resultado.error || 'Error al guardar');
+        }
+
+        mensaje(
+            modulo,
+            id !== null
+                ? 'Registro actualizado correctamente'
+                : 'Registro guardado correctamente',
+            true
+        );
+
+        limpiarFormulario(modulo);
+
+        await cargarModulo(modulo);
+
+    } catch (error) {
+
+        mensaje(modulo, error.message, false);
+        console.error(error);
+
+    }
+}
+
+// ==========================================
+// EDITAR
+// ==========================================
+
+function editarRegistro(modulo, id) {
+
+    const registro = datos[modulo].find(item =>
+        String(item.id) === String(id)
+    );
+
+    if (!registro) {
+        mensaje(modulo, 'No se encontró el registro', false);
+        return;
+    }
+
+    editando[modulo] = id;
+
+    construirFormulario(modulo);
+
+    columnas[modulo].forEach(campo => {
+
+        const control = document.getElementById(modulo + '-' + campo);
+
+        if (!control) return;
+
+        const valor = registro[campo];
+
+        if (valor === null || valor === undefined) return;
+
+        if (control.type === 'checkbox') {
+
+            control.checked = Boolean(valor);
+
+        } else if (control.type === 'date') {
+
+            control.value = String(valor).slice(0, 10);
+
+        } else {
+
+            control.value = valor;
+        }
+
+    });
+
+    const indice = datos[modulo].findIndex(item =>
+        String(item.id) === String(id)
+    );
+
+    document.getElementById('title-' + modulo).textContent =
+        'Editar registro ' + mostrarID(indice);
+
+}
+
+// ==========================================
+// ELIMINAR
+// ==========================================
+
+async function eliminarRegistro(modulo, id) {
+
+    if (!confirm('¿Deseas eliminar este registro?')) return;
+
+    try {
+
+        const respuesta = await fetch(
+            '/api/' + modulo + '/' + encodeURIComponent(id),
+            { method: 'DELETE' }
+        );
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(resultado.error || 'Error al eliminar');
+        }
+
+        mensaje(modulo, 'Registro eliminado correctamente', true);
+
+        await cargarModulo(modulo);
+
+    } catch (error) {
+
+        mensaje(modulo, error.message, false);
+        console.error(error);
+
+    }
+}
+
+// ==========================================
+// LIMPIAR FORMULARIO
+// ==========================================
+
+function limpiarFormulario(modulo) {
+
+    editando[modulo] = null;
+
+    const nombres = {
+        empleados: 'Nuevo Empleado',
+        clientes: 'Nuevo Cliente',
+        proveedores: 'Nuevo Proveedor',
+        productos: 'Nuevo Producto'
+    };
+
+    document.getElementById('title-' + modulo).textContent =
+        nombres[modulo];
+
+    construirFormulario(modulo);
+}
+
+// ==========================================
+// CONSULTAR EMPLEADO POR DNI
+// ==========================================
+
+document.getElementById('form-consulta-dni')
+.addEventListener('submit', async function(event) {
+
+    event.preventDefault();
+
+    const dni = document.getElementById('dni-consulta')
+        .value.trim();
+
+    const resultado = document.getElementById('resultado-consulta');
+
+    resultado.textContent = 'Buscando empleado...';
+
+    try {
+
+        const respuesta = await fetch('/api/empleados');
+
+        const empleados = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(empleados.error || 'No se pudo consultar');
+        }
+
+        if (!Array.isArray(empleados)) {
+            throw new Error('La respuesta de empleados no es válida');
+        }
+
+        const empleado = empleados.find(e => {
+
+            const documento = e.documento ?? e.dni;
+
+            return String(documento ?? '').trim() === dni;
+
+        });
+
+        if (!empleado) {
+
+            resultado.textContent =
+                'No se encontró ningún empleado con ese DNI.';
+
+            return;
+        }
+
+        resultado.innerHTML = '';
+
+        const titulo = document.createElement('h3');
+
+        titulo.textContent = 'Empleado encontrado';
+
+        resultado.appendChild(titulo);
+
+        Object.entries(empleado).forEach(([campo, valor]) => {
+
+            const parrafo = document.createElement('div');
+
+            parrafo.className = 'dato-empleado';
+
+            parrafo.textContent =
+                campo.replaceAll('_', ' ').toUpperCase() +
+                ': ' + (valor ?? '');
+
+            resultado.appendChild(parrafo);
+
+        });
+
+    } catch (error) {
+
+        resultado.textContent = 'Error: ' + error.message;
+
+        console.error('Error en consulta DNI:', error);
+
+    }
+
+});
+
+// ==========================================
+// LIMPIAR CONSULTA DNI
+// ==========================================
+
+document.getElementById('form-consulta-dni')
+.addEventListener('reset', function() {
+
+    document.getElementById('resultado-consulta').textContent = '';
+
+});
+
+// ==========================================
+// INICIAR SISTEMA
+// ==========================================
+
+async function iniciarSistema() {
+
+    await Promise.all([
+        cargarModulo('empleados'),
+        cargarModulo('clientes'),
+        cargarModulo('proveedores')
+    ]);
+
+    await cargarModulo('productos');
+
+}
+
+iniciarSistema();
+
+</script>
+
+</body>
+</html>

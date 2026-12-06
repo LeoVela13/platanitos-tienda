@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Clientes - Platanitos</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 1rem;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            text-align: center;
+            color: #222;
+        }
+
+        .container {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .form-section, .table-section {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.7rem;
+            margin-bottom: 0.8rem;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 0.6rem 1rem;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
+        button.delete {
+            background: #dc3545;
+        }
+
+        button.edit {
+            background: #ffc107;
+            color: black;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 0.5rem;
+            text-align: left;
+        }
+
+        th {
+            background: #f4f4f4;
+        }
+
+        .acciones {
+            display: flex;
+            gap: 0.3rem;
+        }
+
+        #status-message {
+            margin: 1rem 0;
+            font-weight: bold;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Gestión de Clientes - Platanitos</h1>
+
+    <div id="status-message"></div>
+
+    <div class="container">
+
+        <!-- FORMULARIO -->
+        <div class="form-section">
+
+            <h2 id="form-title">Nuevo Cliente</h2>
+
+            <form id="cliente-form">
+
+                <input type="hidden" id="cliente-id">
+
+                <input type="text" id="nombre"
+                    placeholder="Nombre del cliente" required>
+
+                <input type="text" id="documento"
+                    placeholder="Documento (DNI)" required>
+
+                <input type="text" id="telefono"
+                    placeholder="Teléfono">
+
+                <input type="email" id="email"
+                    placeholder="Correo electrónico">
+
+                <input type="text" id="direccion"
+                    placeholder="Dirección">
+
+                <button type="submit" id="btn-submit">
+                    Guardar Cliente
+                </button>
+
+                <button type="button"
+                    onclick="limpiarFormulario()"
+                    style="background:gray;">
+                    Cancelar
+                </button>
+
+            </form>
+        </div>
+
+        <!-- TABLA -->
+        <div class="table-section">
+
+            <h2>Lista de Clientes</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Documento</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tabla-clientes"></tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        const API_URL = '/api/clientes';
+
+        // MOSTRAR CLIENTES
+        async function cargarClientes() {
+
+            try {
+                const respuesta = await fetch(API_URL);
+                const clientes = await respuesta.json();
+
+                const tabla = document.getElementById('tabla-clientes');
+
+                tabla.innerHTML = '';
+
+                clientes.forEach(cliente => {
+
+                    tabla.innerHTML += `
+                        <tr>
+                            <td>${cliente.nombre}</td>
+                            <td>${cliente.documento}</td>
+                            <td class="acciones">
+                                <button class="edit"
+                                    onclick="prepararEdicion('${cliente.id}')">
+                                    Editar
+                                </button>
+
+                                <button class="delete"
+                                    onclick="eliminarCliente('${cliente.id}')">
+                                    Eliminar
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+
+                });
+
+            } catch (error) {
+                mostrarMensaje('Error al cargar clientes', 'error');
+            }
+        }
+
+        // REGISTRAR Y ACTUALIZAR CLIENTE
+        document.getElementById('cliente-form')
+            .addEventListener('submit', async (e) => {
+
+                e.preventDefault();
+
+                const id = document.getElementById('cliente-id').value;
+
+                const cliente = {
+                    nombre: document.getElementById('nombre').value,
+                    documento: document.getElementById('documento').value,
+                    telefono: document.getElementById('telefono').value,
+                    email: document.getElementById('email').value,
+                    direccion: document.getElementById('direccion').value
+                };
+
+                try {
+
+                    let respuesta;
+
+                    if (id) {
+
+                        respuesta = await fetch(`${API_URL}/${id}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(cliente)
+                        });
+
+                    } else {
+
+                        respuesta = await fetch(API_URL, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(cliente)
+                        });
+
+                    }
+
+                    const resultado = await respuesta.json();
+
+                    if (!respuesta.ok) {
+                        throw new Error(resultado.error);
+                    }
+
+                    mostrarMensaje(
+                        id ? 'Cliente actualizado correctamente' :
+                        'Cliente registrado correctamente',
+                        'success'
+                    );
+
+                    limpiarFormulario();
+                    cargarClientes();
+
+                } catch (error) {
+                    mostrarMensaje(error.message, 'error');
+                }
+
+            });
+
+        // PREPARAR EDICIÓN
+        async function prepararEdicion(id) {
+
+            const respuesta = await fetch(API_URL);
+            const clientes = await respuesta.json();
+
+            const cliente = clientes.find(c => String(c.id) === String(id));
+
+            if (!cliente) return;
+
+            document.getElementById('cliente-id').value = cliente.id;
+            document.getElementById('nombre').value = cliente.nombre || '';
+            document.getElementById('documento').value = cliente.documento || '';
+            document.getElementById('telefono').value = cliente.telefono || '';
+            document.getElementById('email').value = cliente.email || '';
+            document.getElementById('direccion').value = cliente.direccion || '';
+
+            document.getElementById('form-title').textContent = 'Editar Cliente';
+            document.getElementById('btn-submit').textContent = 'Actualizar Cliente';
+
+        }
+
+        // ELIMINAR CLIENTE
+        async function eliminarCliente(id) {
+
+            if (!confirm('¿Deseas eliminar este cliente?')) return;
+
+            try {
+
+                const respuesta = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const resultado = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    throw new Error(resultado.error);
+                }
+
+                mostrarMensaje('Cliente eliminado correctamente', 'success');
+                cargarClientes();
+
+            } catch (error) {
+                mostrarMensaje(error.message, 'error');
+            }
+        }
+
+        // LIMPIAR FORMULARIO
+        function limpiarFormulario() {
+
+            document.getElementById('cliente-form').reset();
+            document.getElementById('cliente-id').value = '';
+
+            document.getElementById('form-title').textContent = 'Nuevo Cliente';
+            document.getElementById('btn-submit').textContent = 'Guardar Cliente';
+
+        }
+
+        // MENSAJES
+        function mostrarMensaje(mensaje, tipo) {
+
+            const status = document.getElementById('status-message');
+
+            status.textContent = mensaje;
+            status.className = tipo;
+
+        }
+
+        // CARGAR DATOS AL INICIAR
+        cargarClientes();
+
+    </script>
+
+</body>
+</html>
